@@ -530,8 +530,11 @@ python <skills>/shp-xls-area-join/scripts/area_join_shp.py <資料夾或 zip> --
 
 ### Ⓐ 第0步：法定禁止／不同意事由檢核（★所有評估案先跑，YAML 驅動）
 ```powershell
-python -X utf8 scripts\check_zones.py --joined <②joined.shp> --checklist _共通_農業用地變更 <用途>_<縣市>
+python -X utf8 scripts\check_zones.py --joined <②joined.shp> --checklist _共通_農業用地變更 <用途>_<縣市> --all-units
 ```
+**正式檢核一定要帶 `--all-units`**（評估範圍須先確認，見上方「開分析前：先確認評估範圍」）：逐分析單元只拿
+該單元的地號計算，結果在 `檢核/<單元>/禁止事由檢核.json`（含輸入指紋）。不帶時只產 `檢核/_初步辨識/` 並以
+exit 2 結束，那只供釐清範圍，不是正式成果。
 清單在 `config/檢核清單/*.yaml`；**沒有該用途的清單＝先建清單再開工**（建好即為後案資產）。
 有 ╳ 級觸及時 exit≠0——先解決或確認翻轉條件才往下，不要先做細項白費工
 （安南案教訓：做完容許/面積/臨路/環敏才發現養殖漁業生產區 ╳ 級障礙，前功盡棄）。

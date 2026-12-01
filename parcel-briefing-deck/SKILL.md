@@ -292,11 +292,13 @@ CSV 的 `原使用分區`/`原使用地` 與②join 的 `使分`/`使類` 應一
 ### A1 第0步：先把「法定禁止／不同意事由」查完，再往下做
 **工具已機械化（2026-07-29）**：
 ```powershell
-python scripts\check_zones.py --joined <②joined.shp> --checklist _共通_農業用地變更 <用途>_<縣市>
+python scripts\check_zones.py --joined <②joined.shp> --checklist _共通_農業用地變更 <用途>_<縣市> --all-units
 ```
 清單在 `大量圖資轉換工具/config/檢核清單/*.yaml`（YAML 驅動，換用途寫 YAML 不寫碼；
 **沒有該用途的清單＝先建清單再開工**，建好即成為後案資產）。
-輸出 `禁止事由檢核.txt/.json`；有 ╳ 級觸及時 exit≠0——先解決或確認翻轉條件再往下。
+**評估範圍須先確認**（`scripts/scope_decision.py --candidates` → 問使用者 → `--confirm`），正式檢核帶 `--all-units`，
+逐分析單元輸出到 `檢核/<單元>/禁止事由檢核.txt/.json`（含輸入指紋），簡報覆核與定稿都讀這裡；
+不帶 `--all-units` 只產 `檢核/_初步辨識/` 並以 exit 2 結束，不可當正式成果。有 ╳ 級觸及時 exit 1——先解決或確認翻轉條件再往下。
 另三支配套：`scripts/persite_stats.py`（逐案場統計，簡報數字唯一來源）、
 `scripts/deck_layout.py`（簡報版面引擎，案件 build_deck.py 只寫內容；內建防蓋改鎖——
 使用者手改過 pptx 後重跑會硬停，先回寫再 force）、`scripts/settlement_check.py`＋
