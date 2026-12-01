@@ -16,7 +16,11 @@ import deck_layout as D                                         # noqa: E402
 from pptx.util import Inches                                    # noqa: E402
 
 D.init(HERE, "日期案名評估簡報.pptx")          # 檔名改成實際日期與案名（Windows 檔名不可含 < >）
-# 定稿時改 D.init(HERE, "…", final=True)：禁止事由檢核.json 的須函詢／須確認項目須先在 覆核紀錄.yaml 完成覆核
+# 開工前：評估範圍須已確認（scripts/scope_decision.py --candidates → 問使用者 → --confirm），
+#         正式檢核跑 check_zones.py … --all-units（結果在 檢核/<單元>/禁止事由檢核.json）。
+#         範圍未確認或單元檢核未完成時，草稿每頁會自動標「初步辨識」。
+# 定稿時改 D.init(HERE, "…", final=True)：各單元須函詢／須確認項目須先在 覆核紀錄.yaml 完成覆核
+#         （鍵「名稱@單元」，只有一個單元時省略 @單元；須填 總表項目、採用結論）。
 
 S1 = "S001_S001宗基地/%s.png"            # 圖檔_maxmap 下的主題圖
 ENV = "001_<案名>_環境敏感.png"
@@ -51,7 +55,11 @@ ROWS = [
     ["", "<簡稱>§…②", "<條文原文>", "", ""],
 ]
 # 頁碼＝實際頁序（本範本封面 1、內容 2、總表 3；中間加頁就要順延，save() 會檢查）
-D.sum_page(3, "法令檢核總表", ROWS, colw=D.SUM_COLW_1SITE, merge=[(2, 3)],
+# UNIT＝這張總表屬於哪個分析單元，須與 評估範圍.yaml 的單元 ID 完全相同：
+#   範圍為「合併」→ UNIT = None（引擎登記為「合併」）；範圍為「分別」→ 每個單元各出一張總表、各給自己的 ID。
+#   基地情形、判定、採用結論依該單元自己的分析填，不可複製其他單元的結論。定稿只讀引擎登記的總表。
+UNIT = None
+D.sum_page(3, "法令檢核總表", ROWS, colw=D.SUM_COLW_1SITE, merge=[(2, 3)], unit=UNIT,
            conclusion=["<整案結論一句>", "<建議做法一句>"])
 
 D.save()
