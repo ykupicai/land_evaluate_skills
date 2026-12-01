@@ -581,6 +581,12 @@ python scripts\check_zones.py --joined <②joined.shp> --checklist _共通_農�
 - `pdftoppm` 沒裝 → 用 PyMuPDF(`fitz`)把 PDF 逐頁存 jpg。
 - 地圖 PNG 是 RGBA,存 jpg 前先 `.convert('RGB')`。
 - QA 必做:validate 全過 + 每頁渲染目視(溢出/重疊/佔位殘留)。
+- **★目視以 PowerPoint 匯出為準**(2026-12-01):LibreOffice 轉出的列高與框線和 PowerPoint 不同
+  (曾把兩張表畫成重疊、也漏看 PowerPoint 整張表不畫框線)。用 PowerPoint COM 匯出 PDF／逐頁 PNG
+  (`Presentations.Open` → `SaveAs(pdf, 32)` 或 `Slides.Item(i).Export`)。
+- **★引擎已自動檢查、不必再人工逐頁對**(2026-12-01):頁首頁碼須等於實際頁序、「第N頁」交互參照須在
+  頁數範圍內(兩者錯誤即不存檔);法規簡稱「定義前先用」「定義後未再用」只印提醒(⚠),仍須人工判斷。
+  章節字由引擎自動編號並檢查。用語一致(如「使用地編定」)仍須人工看。
 - **★逐頁核對「圖＝該頁主題」**(2026-08-05 後壁南海段社福實踩):`build_deck.py` 每個
   `D.pic(...)` 接的圖,必須是**該頁主題的實際成果圖**,不可用區位圖(LOC)或別頁的圖充數。
   兩個常犯處:①**主題圖根本沒產**就先寫接圖那行(緩衝綠帶頁忘了先跑
