@@ -566,11 +566,12 @@ python scripts\check_zones.py --joined <②joined.shp> --checklist _共通_農�
 「○具可行性　△需經後續作業／審議認定　╳不具可行性」（**不回退**成 YAML 範例的
 「有條件辦理」——那是版面規範裡的示意文字，判定用語以本 skill 法規檢核 doctrine 為準）。
 
-**新案兩種做法**:(a) 以 v1 pptx 為藍本複製後置換內容——文字/統計用 python-pptx 改、
-地圖用 zip 層級換 media(`blip.rEmbed` → `related_part(rId)._blob = bytes`),新增表格
-記得手動補灰框線(python-pptx 預設無框,`a:tcPr` 加 `a:lnL/R/T/B`);或 (b) 用
-[references/build_deck_template.js](references/build_deck_template.js) 產前 7 頁基底
-(注意:該產生器仍為 ■ 條列與舊標題用語,產後需依 v1 調整,並補第 8/9 頁)。優先 (a)。
+**新案唯一入口**(2026-12-01 起):複製 `references/build_deck_範本.py` 為案件的 `build_deck.py`,
+經 `deck_layout.py` 產出(存檔閘門才會檢查章節字、頁碼、總表格式、覆核紀錄)。
+⚠ **已停用、新案不得使用**(僅留作歷史紀錄):以 v1 pptx 為藍本用 python-pptx／zip 換 media 置換內容,
+或用 `references/build_deck_template.js` 產基底——兩者都不經 `deck_layout.save()` 的檢查,
+且沿用舊標題與舊總表格式。人工在 PowerPoint 改過定稿後,改走「定稿檢查」:重開 pptx 依下方 QA 逐頁核對,
+不要再用內容檔重產蓋掉(`archive_to_nas.py` 會標「已修改」)。
 
 ## 工具鏈與本機注意(踩過的坑)
 
@@ -584,9 +585,12 @@ python scripts\check_zones.py --joined <②joined.shp> --checklist _共通_農�
 - **★目視以 PowerPoint 匯出為準**(2026-12-01):LibreOffice 轉出的列高與框線和 PowerPoint 不同
   (曾把兩張表畫成重疊、也漏看 PowerPoint 整張表不畫框線)。用 PowerPoint COM 匯出 PDF／逐頁 PNG
   (`Presentations.Open` → `SaveAs(pdf, 32)` 或 `Slides.Item(i).Export`)。
-- **★引擎已自動檢查、不必再人工逐頁對**(2026-12-01):頁首頁碼須等於實際頁序、「第N頁」交互參照須在
-  頁數範圍內(兩者錯誤即不存檔);法規簡稱「定義前先用」「定義後未再用」只印提醒(⚠),仍須人工判斷。
-  章節字由引擎自動編號並檢查。用語一致(如「使用地編定」)仍須人工看。
+- **★引擎會擋的與仍須人工看的**(2026-12-01,同日依 Codex 第二輪複查修正用語):
+  引擎擋下存檔的:章節字編號、頁首頁碼≠存檔時實際頁序、「第N頁」交互參照超出總頁數、
+  定稿(`final=True`)時須函詢／須確認項目未在 `覆核紀錄.yaml` 完成覆核。
+  只印提醒的:法規簡稱「定義前先用」「定義後未再用」。
+  **仍須人工逐頁核對**:交互參照指到的頁是否真是那個主題(引擎只驗頁碼存在)、用語一致
+  (如「使用地編定」)、未定義就使用的簡稱、圖是否為該頁主題。
 - **★逐頁核對「圖＝該頁主題」**(2026-08-05 後壁南海段社福實踩):`build_deck.py` 每個
   `D.pic(...)` 接的圖,必須是**該頁主題的實際成果圖**,不可用區位圖(LOC)或別頁的圖充數。
   兩個常犯處:①**主題圖根本沒產**就先寫接圖那行(緩衝綠帶頁忘了先跑

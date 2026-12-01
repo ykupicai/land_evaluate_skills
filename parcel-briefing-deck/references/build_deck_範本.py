@@ -15,7 +15,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "scripts"))
 import deck_layout as D                                         # noqa: E402
 from pptx.util import Inches                                    # noqa: E402
 
-D.init(HERE, "<日期><案名>評估簡報.pptx")
+D.init(HERE, "日期案名評估簡報.pptx")          # 檔名改成實際日期與案名（Windows 檔名不可含 < >）
+# 定稿時改 D.init(HERE, "…", final=True)：禁止事由檢核.json 的須函詢／須確認項目須先在 覆核紀錄.yaml 完成覆核
 
 S1 = "S001_S001宗基地/%s.png"            # 圖檔_maxmap 下的主題圖
 ENV = "001_<案名>_環境敏感.png"
@@ -49,7 +50,8 @@ ROWS = [
     ["禁止設置地區", "<簡稱>§…①", "<條文原文>", "<基地情形>〔證據：查得〕", "╳"],
     ["", "<簡稱>§…②", "<條文原文>", "", ""],
 ]
-D.sum_page(9, "法令檢核總表", ROWS, colw=D.SUM_COLW_1SITE, merge=[(2, 3)],
+# 頁碼＝實際頁序（本範本封面 1、內容 2、總表 3；中間加頁就要順延，save() 會檢查）
+D.sum_page(3, "法令檢核總表", ROWS, colw=D.SUM_COLW_1SITE, merge=[(2, 3)],
            conclusion=["<整案結論一句>", "<建議做法一句>"])
 
 D.save()
