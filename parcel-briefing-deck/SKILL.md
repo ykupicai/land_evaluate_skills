@@ -296,7 +296,7 @@ python scripts\check_zones.py --joined <②joined.shp> --checklist _共通_農�
 ```
 清單在 `大量圖資轉換工具/config/檢核清單/*.yaml`（YAML 驅動，換用途寫 YAML 不寫碼；
 **沒有該用途的清單＝先建清單再開工**，建好即成為後案資產）。
-**評估範圍須先確認**（`scripts/scope_decision.py --candidates` → 問使用者 → `--confirm`），正式檢核帶 `--all-units`，
+**評估範圍須先確認**（`scripts/scope_decision.py --candidates` → 問使用者 → `--confirm`；只有一個基地時自動記為合併、不必問），正式檢核帶 `--all-units`，
 逐分析單元輸出到 `檢核/<單元>/禁止事由檢核.txt/.json`（含輸入指紋），簡報覆核與定稿都讀這裡；
 不帶 `--all-units` 只產 `檢核/_初步辨識/` 並以 exit 2 結束，不可當正式成果。有 ╳ 級觸及時 exit 1——先解決或確認翻轉條件再往下。
 另三支配套：`scripts/persite_stats.py`（逐案場統計，簡報數字唯一來源）、
