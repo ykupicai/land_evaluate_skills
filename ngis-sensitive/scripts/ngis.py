@@ -94,9 +94,15 @@ def _identify(token, level, geometry, geom_type, extent, tolerance=3,
     # 幾何可能很大，一律 POST（見 _http 的說明）
     raw = _http(f'{BASE}/{svc}/MapServer/identify', timeout, data=q)
     d = json.loads(raw)
-    if 'error' in d:
+    if isinstance(d, dict) and 'error' in d:
         raise NgisError(f"{level} identify 失敗：{d['error'].get('message')}")
-    return d.get('results', [])
+    # 嚴格驗回應（2026-12-01，大量圖資轉換工具 Codex 第五輪 R5-2）：合法 JSON 但缺 results（如 {}）
+    # 原本會被當成零命中；缺欄位、型別不對、伺服器標示截斷一律視為查詢失敗
+    if not isinstance(d, dict) or not isinstance(d.get('results'), list):
+        raise NgisError(f"{level} identify 回應格式不符（缺 results 陣列）：{str(d)[:120]}")
+    if d.get('exceededTransferLimit'):
+        raise NgisError(f"{level} identify 回應被截斷（exceededTransferLimit）")
+    return d['results']
 
 
 def query_point(token, merc_x, merc_y, levels=('一級', '二級'),

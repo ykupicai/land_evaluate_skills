@@ -141,7 +141,17 @@ def analyze(site_rings_tm2, token=None, levels=('一級', '二級'), min_area=0.
     b = site_merc.bounds
     site_bbox = (b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1)
 
-    res = ngis.query_polygon(token, rings_merc, levels=levels, return_geometry=True)
+    # 逐層級查詢並記錄狀態（2026-12-01，大量圖資轉換工具 Codex 第五輪 R5-2）：
+    # 查詢失敗、命中要素缺幾何都要留下紀錄，不可靜默當成零命中
+    res, level_status = {}, {}
+    for lv in levels:
+        try:
+            res[lv] = ngis.query_polygon(token, rings_merc, levels=(lv,), return_geometry=True)[lv]
+            level_status[lv] = {'狀態': '已查', 'identify筆數': len(res[lv]),
+                                '缺幾何': 0, '門檻過濾': 0, '命中數': 0}
+        except ngis.NgisError as e:
+            res[lv] = []
+            level_status[lv] = {'狀態': '失敗', '錯誤': str(e)}
 
     hits, inter_geoms = [], []
     for lv, items in res.items():
@@ -149,6 +159,7 @@ def analyze(site_rings_tm2, token=None, levels=('一級', '二級'), min_area=0.
             g = it.get('geometry') or {}
             rings = g.get('rings')
             if not rings:
+                level_status[lv]['缺幾何'] += 1
                 continue
             # 敏感區動輒十幾萬頂點（實測淹水潛勢單筆 189,605 點）。
             # 先在 WebMercator 裁切，只把「交集結果」轉 TM2 —— 若先整片轉座標
@@ -161,7 +172,9 @@ def analyze(site_rings_tm2, token=None, levels=('一級', '二級'), min_area=0.
                 continue
             inter = _to_tm2(inter_merc)
             if inter is None or inter.is_empty or inter.area < min_area:
+                level_status[lv]['門檻過濾'] += 1
                 continue
+            level_status[lv]['命中數'] += 1
             inter_geoms.append(inter)
             hits.append({
                 'level': lv,
@@ -171,10 +184,17 @@ def analyze(site_rings_tm2, token=None, levels=('一級', '二級'), min_area=0.
                 'overlap_ratio': inter.area / site_area,
             })
 
+    # 層級最終狀態：失敗／幾何缺漏（有要素沒幾何＝無法判斷是否涉及）／已查有命中／已查零命中
+    for lv, st in level_status.items():
+        if st['狀態'] == '已查':
+            st['狀態'] = ('失敗（幾何缺漏）' if st['缺幾何'] else
+                          '已查有命中' if st['命中數'] else '已查零命中')
     hits.sort(key=lambda h: -h['overlap_area'])
     union_area = unary_union(inter_geoms).area if inter_geoms else 0.0
     return {
         'site_area': site_area,
+        'levels': level_status,
+        'min_area': min_area,
         'hits': hits,
         'total_overlap_area': union_area,
         'total_overlap_ratio': union_area / site_area if site_area else 0.0,
@@ -216,6 +236,13 @@ def format_report(result):
         L.append(f'聯集重疊面積：{result["total_overlap_area"]:,.2f} m²'
                  f'（占基地 {result["total_overlap_ratio"]*100:.2f}%）')
         L.append('（聯集已扣除各敏感區彼此重疊部分，不等於逐項相加）')
+    bad = {lv: st for lv, st in (result.get('levels') or {}).items()
+           if not str(st.get('狀態', '')).startswith('已查')}
+    if bad:
+        L.append('')
+        for lv, st in bad.items():
+            L.append(f'⚠ {lv}查詢{st["狀態"]}：{st.get("錯誤") or str(st.get("缺幾何", 0)) + " 筆命中要素缺幾何"}'
+                     '——此層級的「無套疊」不可採信')
     L.append('')
     L.append('本結果僅供初步評估，正式判定應以主管機關套繪為準。')
     return '\n'.join(L)
