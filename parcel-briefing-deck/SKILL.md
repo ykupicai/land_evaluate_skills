@@ -135,6 +135,15 @@ python scripts/case_stats.py --xls <屬性.xls> --gpkg <圖層.gpkg> --sites <si
 不要拿官方道路中心線距離去推算路寬——那是「最近距離」不是「垂直路寬」，會系統性低估。
 兩者衝突時以國土利用調查為準；官方中心線僅供交叉參考。
 
+## ★ 內容檔範本與總表引擎（2026-12-01）
+
+新案的 `build_deck.py` 一律從 **[references/build_deck_範本.py](references/build_deck_範本.py)** 複製，
+**不要拿舊案的 build_deck.py 當範本**——2026-08-07 前的案子是舊總表格式，左鎮光和段案（2026-11-26）
+就是照抄七股案（08-06）而整套沿用舊格式。`deck_layout.sum_page()` 已改成新格式：五欄
+`SUM_HDR_1SITE`、`merge=` 跨列合併、`conclusion=` 頁尾結論；傳 `doubt_row` 或表格出現
+「翻轉條件」欄／「執行疑義」列，`save()` 直接停止不存檔。
+`references/build_deck_template.js` 是 7 月 v1 時期的舊產生器，已不適用。
+
 ## 第9頁 法令檢核總表（★2026-07-26 使用者定案，取代舊寫法）
 
 **圖例一律寫**：`○:具可行性　△:需經後續作業／審議認定　╳:不具可行性`
