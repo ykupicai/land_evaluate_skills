@@ -94,7 +94,12 @@ def query(county: str, town: str, sections=None, json_path=None, data: dict = No
             "source": "pdf",
             "_applies": applies,
         })
+    # 清單已有同級別同名項目者不補（2026-12-02：森林系 23-1～23-3 原是 PDF 解析漏認子號題號，
+    #   修正後 PDF 已列；並存會出現「PDF 免查 × 補充應查」兩筆矛盾）
+    have = {(it["level"], it["sub_name"]) for it in items}
     for sup in SUPPLEMENT:
+        if (sup["level"], sup["sub_name"]) in have:
+            continue
         items.append({
             "level": sup["level"], "item_no": sup["item_no"],
             "sub_name": sup["sub_name"], "question": sup["sub_name"],
