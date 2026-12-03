@@ -182,8 +182,13 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("geometry"); p.add_argument("path"); p.add_argument("--expect", type=int)
     p = sub.add_parser("join"); p.add_argument("path")
-    p = sub.add_parser("sitemap"); p.add_argument("path"); p.add_argument("--sitemap", required=True); p.add_argument("--repo", default=r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具")
-    p = sub.add_parser("spatial"); p.add_argument("path"); p.add_argument("--repo", default=r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具"); p.add_argument("--sample", type=int, default=0)
+    # 2026-12-03 專案資料夾改名為「大量圖資轉換工具_land-evaluate」；舊名保留為退路
+    from pathlib import Path as _P
+    repo_default = next((str(p) for p in (_P(r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具_land-evaluate"),
+                                          _P(r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具")) if p.exists()),
+                        r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具_land-evaluate")
+    p = sub.add_parser("sitemap"); p.add_argument("path"); p.add_argument("--sitemap", required=True); p.add_argument("--repo", default=repo_default)
+    p = sub.add_parser("spatial"); p.add_argument("path"); p.add_argument("--repo", default=repo_default); p.add_argument("--sample", type=int, default=0)
     p = sub.add_parser("sheets"); p.add_argument("path"); p.add_argument("--cases", type=int); p.add_argument("--themes", default="")
     a = ap.parse_args()
     {"geometry": cmd_geometry, "join": cmd_join, "sitemap": cmd_sitemap,

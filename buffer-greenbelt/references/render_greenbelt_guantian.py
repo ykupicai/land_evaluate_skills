@@ -3,7 +3,10 @@
 import sys
 from pathlib import Path
 
-PROJ = Path(r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具")
+# 2026-12-03 專案資料夾改名為「大量圖資轉換工具_land-evaluate」；舊名保留為退路
+PROJ = next((p for p in (Path(r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具_land-evaluate"),
+                         Path(r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具")) if p.exists()),
+            Path(r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具_land-evaluate"))
 CASE = PROJ / "outputs" / "20260707官田maxmap"
 sys.path.insert(0, str(PROJ / "scripts"))
 

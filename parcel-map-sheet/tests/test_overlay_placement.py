@@ -22,8 +22,11 @@ def _intersect_fn(base_geom):
 
 def load_guantian_base():
     import geopandas as gpd
-    gpkg = Path(r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具"
-                r"\outputs\20260707台南官田40MW\圖層_讀取_基地.gpkg")
+    # 2026-12-03 專案資料夾改名為「大量圖資轉換工具_land-evaluate」；舊名保留為退路
+    rel = r"outputs\20260707台南官田40MW\圖層_讀取_基地.gpkg"
+    gpkg = next((p for p in (Path(r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具_land-evaluate") / rel,
+                             Path(r"C:\Users\user\Documents\Claude\Projects\大量圖資轉換工具") / rel) if p.exists()),
+                Path("_not_found_"))
     if not gpkg.exists():
         return None
     g = gpd.read_file(gpkg, layer="基地")
