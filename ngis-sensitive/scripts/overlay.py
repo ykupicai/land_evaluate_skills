@@ -15,6 +15,7 @@ from shapely.ops import unary_union
 from shapely.validation import make_valid
 
 import geo
+import math
 import ngis
 
 
@@ -62,6 +63,38 @@ def _ring_bbox(r):
 
 def _bbox_hit(b, clip):
     return not (b[2] < clip[0] or b[0] > clip[2] or b[3] < clip[1] or b[1] > clip[3])
+
+
+def _ring_ok(r):
+    """環是否可判讀：≥4 點、每點為兩個有限數值、面積不為零（R6-3 觀察用）。"""
+    try:
+        if len(r) < 4:
+            return False
+        pts = [(float(p[0]), float(p[1])) for p in r]
+    except (TypeError, ValueError, IndexError, KeyError):
+        return False
+    if not all(math.isfinite(v) for xy in pts for v in xy):
+        return False
+    return abs(_signed_area(pts)) > 0
+
+
+def _count_unreadable(rings, clip_bbox):
+    """回 (可判讀環, 無法判讀且可能落在基地附近的環數)。
+    R6-3（2026-12-04）：計數後由 analyze 判該層級「失敗（幾何無法判讀）」；離基地遠的壞環不計（與無交集同）。
+    座標讀不出就無從判斷遠近，一律計入。"""
+    ok, bad = [], 0
+    if not isinstance(rings, (list, tuple)):
+        return ok, 1
+    for r in rings:
+        if _ring_ok(r):
+            ok.append(r)
+            continue
+        try:
+            near = _bbox_hit(_ring_bbox(r), clip_bbox) if clip_bbox else True
+        except Exception:  # noqa: BLE001
+            near = True
+        bad += 1 if near else 0
+    return ok, bad
 
 
 def _esri_rings_to_polygon(rings, clip_bbox=None):
@@ -148,7 +181,7 @@ def analyze(site_rings_tm2, token=None, levels=('一級', '二級'), min_area=0.
         try:
             res[lv] = ngis.query_polygon(token, rings_merc, levels=(lv,), return_geometry=True)[lv]
             level_status[lv] = {'狀態': '已查', 'identify筆數': len(res[lv]),
-                                '缺幾何': 0, '門檻過濾': 0, '命中數': 0}
+                                '缺幾何': 0, '門檻過濾': 0, '命中數': 0, '幾何無法判讀': 0}
         except Exception as e:  # noqa: BLE001 — R6-2：網路、JSON、回應錯型等一律記為該層級失敗，不可逸出
             res[lv] = []
             level_status[lv] = {'狀態': '失敗', '錯誤': f'{type(e).__name__}: {e}'}
@@ -164,6 +197,10 @@ def analyze(site_rings_tm2, token=None, levels=('一級', '二級'), min_area=0.
             rings = g.get('rings')
             if not rings:
                 level_status[lv]['缺幾何'] += 1
+                continue
+            rings, bad = _count_unreadable(rings, site_bbox)
+            level_status[lv]['幾何無法判讀'] += bad
+            if not rings:
                 continue
             # 敏感區動輒十幾萬頂點（實測淹水潛勢單筆 189,605 點）。
             # 先在 WebMercator 裁切，只把「交集結果」轉 TM2 —— 若先整片轉座標
@@ -191,7 +228,10 @@ def analyze(site_rings_tm2, token=None, levels=('一級', '二級'), min_area=0.
     # 層級最終狀態：失敗／幾何缺漏（有要素沒幾何＝無法判斷是否涉及）／已查有命中／已查零命中
     for lv, st in level_status.items():
         if st['狀態'] == '已查':
+            # R6-3（2026-12-04）：基地附近有讀不懂的範圍＝無法判斷是否涉及，不可當零命中。
+            # 5 案 31 筆命中實測 0 次，故直接判失敗（R6-3 第二步）。
             st['狀態'] = ('失敗（幾何缺漏）' if st['缺幾何'] else
+                          '失敗（幾何無法判讀）' if st.get('幾何無法判讀') else
                           '已查有命中' if st['命中數'] else '已查零命中')
     hits.sort(key=lambda h: -h['overlap_area'])
     union_area = unary_union(inter_geoms).area if inter_geoms else 0.0
