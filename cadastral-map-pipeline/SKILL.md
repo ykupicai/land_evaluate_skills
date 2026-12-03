@@ -70,7 +70,7 @@ description: 地籍案場「土地清冊 → 官方地籍圖資 → 帶屬性 sh
   ▼     修正後清冊 ＋ 平台已含全部地號的選取清單
   │  ① tcdgis-parcels-to-shp        瀏覽器自動化（沿用⓪的登入與清單）
   ▼     官方地籍 shp(zip) ＋ 屬性 Excel（含 向量面積、**公私別/所有權人/管理者**）
-  │  ⓪c nluz_landzone.py            國土功能分區逐筆查＋本機面圖層比對（選用,可與②③並行）
+  │  ⓪c nluz_landzone.py            國土功能分區逐筆查＋本機面圖層比對（★一律在擷取圖層 extract 之前——逐筆值在 extract 併入圖層.gpkg，只排在出圖前無效；run_case extract 步驟自動先跑，2026-12-02 定案）
   ▼     nluz優先覆蓋；依案型分流：非都市土地查基地+出圖範圍內鄰地、都市計畫只查基地
   ▼     國土功能分區_逐筆核對.csv ＋ 國土功能分區/逐筆覆蓋.gpkg（餵③主題3與④第5頁）
   │  ② shp-xls-area-join            本機腳本（--trust-fields）
