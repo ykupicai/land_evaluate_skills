@@ -149,9 +149,13 @@ def analyze(site_rings_tm2, token=None, levels=('一級', '二級'), min_area=0.
             res[lv] = ngis.query_polygon(token, rings_merc, levels=(lv,), return_geometry=True)[lv]
             level_status[lv] = {'狀態': '已查', 'identify筆數': len(res[lv]),
                                 '缺幾何': 0, '門檻過濾': 0, '命中數': 0}
-        except ngis.NgisError as e:
+        except Exception as e:  # noqa: BLE001 — R6-2：網路、JSON、回應錯型等一律記為該層級失敗，不可逸出
             res[lv] = []
-            level_status[lv] = {'狀態': '失敗', '錯誤': str(e)}
+            level_status[lv] = {'狀態': '失敗', '錯誤': f'{type(e).__name__}: {e}'}
+            continue
+        if not all(isinstance(it, dict) for it in res[lv]):
+            res[lv] = []
+            level_status[lv] = {'狀態': '失敗', '錯誤': 'identify 結果元素格式不符（非物件）'}
 
     hits, inter_geoms = [], []
     for lv, items in res.items():

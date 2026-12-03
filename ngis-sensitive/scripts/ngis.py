@@ -92,8 +92,16 @@ def _identify(token, level, geometry, geom_type, extent, tolerance=3,
         'token': token,
     }
     # 幾何可能很大，一律 POST（見 _http 的說明）
-    raw = _http(f'{BASE}/{svc}/MapServer/identify', timeout, data=q)
-    d = json.loads(raw)
+    try:
+        raw = _http(f'{BASE}/{svc}/MapServer/identify', timeout, data=q)
+    except NgisError:
+        raise
+    except Exception as e:  # noqa: BLE001 — R6-2：連線／逾時等一律轉為 NgisError
+        raise NgisError(f'{level} identify 連線失敗：{type(e).__name__}: {e}') from e
+    try:
+        d = json.loads(raw)
+    except ValueError as e:
+        raise NgisError(f'{level} identify 回應不是合法 JSON：{str(raw)[:120]}') from e
     if isinstance(d, dict) and 'error' in d:
         raise NgisError(f"{level} identify 失敗：{d['error'].get('message')}")
     # 嚴格驗回應（2026-12-01，大量圖資轉換工具 Codex 第五輪 R5-2）：合法 JSON 但缺 results（如 {}）
